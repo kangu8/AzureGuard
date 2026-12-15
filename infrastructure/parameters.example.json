@@ -1,0 +1,11 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "location": { "value": "spaincentral" },
+    "vmSize": { "value": "Standard_D2s_v5" },
+    "availabilityZone": { "value": "1" },
+    "osDiskSku": { "value": "StandardSSD_ZRS" },
+    "adminUsername": { "value": "azureadmin" }
+  }
+}
