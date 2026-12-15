@@ -1,0 +1,14 @@
+# Local secrets and raw portal exports
+.env
+*.local.json
+*.local.bicepparam
+parameters.json
+exports/
+# Generated ARM template
+infrastructure/main.json
+
+# Unreviewed exports and local credentials
+*.pem
+*.pfx
+*.key
+raw-screenshots/
