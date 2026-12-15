@@ -1,6 +1,8 @@
 <h1 align="center">AzureGuard</h1>
 
-<p align="center"><strong>Microsoft Azure · Cloud Infrastructure & Identity Security Lab</strong></p>
+<p align="center"><strong>Español</strong> | <a href="README.en.md">English</a></p>
+
+<p align="center"><strong>Microsoft Azure · Laboratorio de infraestructura cloud y seguridad de identidades</strong></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Microsoft_Azure-0078D4?style=flat-square&logo=microsoftazure&logoColor=white" alt="Microsoft Azure">
@@ -11,217 +13,214 @@
 </p>
 
 <p align="center">
-  <a href="#architecture">Architecture</a> ·
-  <a href="#implementation">Implementation</a> ·
-  <a href="#security-validation">Security validation</a> ·
-  <a href="#infrastructure-as-code">IaC</a> ·
-  <a href="#documentation">Documentation</a>
+  <a href="#arquitectura">Arquitectura</a> ·
+  <a href="#implementación">Implementación</a> ·
+  <a href="#validación-de-seguridad">Validación de seguridad</a> ·
+  <a href="#infraestructura-como-código">IaC</a> ·
+  <a href="#documentación">Documentación</a>
 </p>
 
-## Overview
+## Descripción general
 
-AzureGuard is a hands-on Azure administration and security lab that simulates a small corporate IT environment. I built the infrastructure through the Azure portal, configured identity and network controls, and tested access restrictions using separate user accounts and Azure Network Watcher.
+AzureGuard es un laboratorio práctico de administración y seguridad en Microsoft Azure que simula el entorno informático de una pequeña empresa. He desplegado la infraestructura desde el portal de Azure, configurado controles de identidad y red, y comprobado las restricciones de acceso con cuentas independientes y Azure Network Watcher.
 
-The project focuses on **least privilege, network segmentation, private compute, auditability and cost control**. A refactored Bicep template is included to make the core infrastructure reproducible.
+El proyecto se centra en el **mínimo privilegio, la segmentación de red, la infraestructura privada, la auditoría y el control de costes**. Incluye una plantilla Bicep refactorizada para facilitar la reproducción de la infraestructura principal.
 
-| Environment | Configuration |
+| Entorno | Configuración |
 | --- | --- |
-| Cloud region | Spain Central (`spaincentral`) |
-| Resource group | `rg-azureguard` |
-| Compute | Windows Server 2022 Datacenter Gen2 · Standard D2s v5 · 2 vCPU / 8 GiB |
-| Virtual network | `10.10.0.0/16` |
-| Public IP on server | None |
-| Identity model | 3 test accounts, 3 security groups, resource-group-scoped RBAC |
-| Validation | 7 manual network and access-control checks |
-| Automation | Bicep, Azure CLI and PowerShell |
+| Región | Spain Central (`spaincentral`) |
+| Grupo de recursos | `rg-azureguard` |
+| Máquina virtual | Windows Server 2022 Datacenter Gen2 · Standard D2s v5 · 2 vCPU / 8 GiB |
+| Red virtual | `10.10.0.0/16` |
+| IP pública del servidor | Ninguna |
+| Identidad | 3 cuentas de prueba, 3 grupos de seguridad y RBAC a nivel de grupo de recursos |
+| Validación | 7 comprobaciones manuales de red y acceso |
+| Automatización | Bicep, Azure CLI y PowerShell |
 
-## Architecture
+## Arquitectura
 
 ```mermaid
 flowchart TD
-    subgraph IAM["Identity & access — Microsoft Entra ID"]
-        A["IT Admins / Contributor"]
-        S["IT Support / Reader"]
-        E["Employees / no lab role"]
+    subgraph IAM["Identidad y acceso — Microsoft Entra ID"]
+        A["Administradores IT / Contributor"]
+        S["Soporte IT / Reader"]
+        E["Empleados / sin rol en el laboratorio"]
     end
     subgraph RG["rg-azureguard — Spain Central"]
-        P["Azure Policy / no public IP on NICs"]
+        P["Azure Policy / NIC sin IP pública"]
         subgraph VNET["vnet-azureguard · 10.10.0.0/16"]
-            M["Management subnet · 10.10.1.0/24"]
+            M["Subred de administración · 10.10.1.0/24"]
             MN["nsg-management"]
-            N["Servers subnet · 10.10.2.0/24"]
+            N["Subred de servidores · 10.10.2.0/24"]
             SN["nsg-servers"]
-            VM["Windows Server 2022 · 10.10.2.4 · no public IP"]
-            D["Unused default subnet · 10.10.0.0/24"]
+            VM["Windows Server 2022 · 10.10.2.4 · sin IP pública"]
+            D["Subred default sin utilizar · 10.10.0.0/24"]
             M --- MN
             N --- SN
             SN --- VM
-            M -. "RDP 3389 permitted by rule" .-> SN
+            M -. "RDP 3389 permitido por regla" .-> SN
         end
         MON["Azure Monitor"]
-        LOG["Activity Log"]
+        LOG["Registro de actividad"]
         VM --> MON
     end
-    A -->|"Manage resources"| RG
-    S -->|"Read only"| RG
-    E -. "No assigned lab access" .-> RG
-    P -. "NIC configuration restriction" .-> VM
+    A -->|"Gestionar recursos"| RG
+    S -->|"Solo lectura"| RG
+    E -. "Sin acceso asignado" .-> RG
+    P -. "Restricción de configuración de NIC" .-> VM
 ```
 
-The management subnet is reserved for administration; no client VM was deployed there. The unused default subnet is retained from the export and has no NSG.
+La subred de administración está reservada para tareas administrativas; no contiene una VM cliente. La subred predeterminada se conserva de la exportación, está sin utilizar y no tiene NSG.
 
-## Implementation
+## Implementación
 
-| Domain | Implemented controls |
+| Área | Controles implementados |
 | --- | --- |
-| Identity & lifecycle | Entra ID users and security groups, MFA sign-in, employee offboarding |
-| Authorization | Contributor and Reader roles scoped to the lab resource group |
-| Networking | VNet segmentation, private subnets, subnet-level NSGs, explicit inbound deny |
-| Compute | Private Windows Server VM, Trusted Launch, Secure Boot, vTPM, system-assigned managed identity |
-| Observability | VM platform metrics, Azure Activity Log, Entra sign-in logs |
-| Governance | Built-in policy assignment restricting public IPs on NICs |
-| FinOps | Subscription-level monthly USD 10 budget with actual and forecast thresholds |
-| Infrastructure as Code | Core Bicep template compiled locally; live deployment not tested |
+| Identidad y ciclo de vida | Usuarios y grupos de Entra ID, inicio de sesión con MFA y baja de empleados |
+| Autorización | Contributor y Reader con ámbito de grupo de recursos |
+| Redes | VNet segmentada, subredes privadas, NSG por subred y denegación explícita de entrada |
+| Infraestructura | Windows Server privado, Trusted Launch, Secure Boot, vTPM e identidad administrada asignada por el sistema |
+| Monitorización | Métricas de plataforma, Azure Activity Log y registros de inicio de sesión de Entra |
+| Gobernanza | Directiva integrada que restringe IP públicas en interfaces de red |
+| FinOps | Presupuesto mensual de 10 USD a nivel de suscripción con umbrales de coste real y previsto |
+| Infraestructura como código | Plantilla Bicep compilada localmente; despliegue real no probado |
 
-### Private Windows Server
+### Windows Server privado
 
-The server is deployed without a public IP address. Its network interface is attached to the servers subnet and inherits its NSG restrictions.
+El servidor no dispone de IP pública. Su interfaz está conectada a la subred de servidores y sujeta a las restricciones de su NSG.
 
 <p align="center">
-  <img src="screenshots/10-virtual-machine-overview.png" width="820" alt="Windows Server VM overview showing private IP and no public IP">
-  <br><em>Azure virtual machine configuration and network details.</em>
+  <img src="screenshots/10-virtual-machine-overview.png" width="820" alt="VM Windows Server con IP privada y sin IP pública">
+  <br><em>Configuración y detalles de red de la máquina virtual en Azure.</em>
 </p>
 
-### Network segmentation
+### Segmentación de red
 
-| NSG | Priority | Source | Destination port | Action |
+| NSG | Prioridad | Origen | Puerto de destino | Acción |
 | --- | ---: | --- | --- | --- |
-| nsg-management | 100 | Any | Any | Deny |
-| nsg-servers | 100 | Management subnet | TCP 3389 | Allow |
-| nsg-servers | 200 | Any | Any | Deny |
+| nsg-management | 100 | Cualquiera | Cualquiera | Denegar |
+| nsg-servers | 100 | Subred de administración | TCP 3389 | Permitir |
+| nsg-servers | 200 | Cualquiera | Cualquiera | Denegar |
 
 <p align="center">
-  <img src="screenshots/08-nsg-servers-rules.png" width="950" alt="Server NSG rules permitting management RDP and denying other inbound traffic">
-  <br><em>Custom inbound rules on the servers NSG.</em>
+  <img src="screenshots/08-nsg-servers-rules.png" width="950" alt="Reglas NSG de servidores">
+  <br><em>Reglas personalizadas de tráfico entrante del NSG de servidores.</em>
 </p>
 
-### Identity and access control
+### Identidad y control de acceso
 
-| Security group | Test identity | Azure RBAC role | Scope |
+| Grupo de seguridad | Identidad de prueba | Rol Azure RBAC | Ámbito |
 | --- | --- | --- | --- |
-| SG-IT-Admins | admin-lab | Contributor | Lab resource group |
-| SG-IT-Support | soporte-lab | Reader | Lab resource group |
-| SG-Employees | empleado-lab | No lab role | None |
+| SG-IT-Admins | admin-lab | Contributor (Colaborador) | Grupo de recursos |
+| SG-IT-Support | soporte-lab | Reader (Lector) | Grupo de recursos |
+| SG-Employees | empleado-lab | Sin rol en el laboratorio | Ninguno |
 
-Permissions are assigned to groups rather than directly to users. The test Contributor can manage resources but cannot grant Azure RBAC roles.
+Los permisos se asignan a grupos, no directamente a usuarios. Contributor puede administrar recursos, pero no conceder roles de Azure RBAC.
 
-## Security validation
+## Validación de seguridad
 
 ### 1. Network Watcher — IP flow verify
 
-| Test | Source | Destination | Result |
+| Prueba | Origen | Destino | Resultado |
 | --- | --- | --- | --- |
-| Management RDP | 10.10.1.10 | TCP 3389 | Allowed |
-| External RDP (simulated) | 203.0.113.10 | TCP 3389 | Denied |
-| Management SMB | 10.10.1.10 | TCP 445 | Denied |
+| RDP desde administración | 10.10.1.10 | TCP 3389 | Permitido |
+| RDP externo (simulado) | 203.0.113.10 | TCP 3389 | Denegado |
+| SMB desde administración | 10.10.1.10 | TCP 445 | Denegado |
 
 <table>
+  <tr><th width="50%">RDP autorizado</th><th width="50%">RDP no autorizado</th></tr>
   <tr>
-    <th width="50%">Authorized RDP rule</th>
-    <th width="50%">Unauthorized RDP rule</th>
-  </tr>
-  <tr>
-    <td><img src="screenshots/13-ip-flow-allowed.png" alt="Network Watcher allowed by Allow-RDP-Management"></td>
-    <td><img src="screenshots/14-ip-flow-denied.png" alt="Network Watcher denied by Deny-All-Inbound"></td>
+    <td><img src="screenshots/13-ip-flow-allowed.png" alt="Acceso permitido por Allow-RDP-Management"></td>
+    <td><img src="screenshots/14-ip-flow-denied.png" alt="Acceso denegado por Deny-All-Inbound"></td>
   </tr>
 </table>
 
-[View the SMB denial evidence](screenshots/15-ip-flow-smb-denied.png).
+[Ver evidencia de denegación de SMB](screenshots/15-ip-flow-smb-denied.png).
 
-IP flow verify evaluates network rules, not live connectivity or the Windows firewall. The external address is reserved for documentation, and the management source is simulated.
+IP flow verify evalúa reglas de seguridad, no conectividad real ni el firewall de Windows. La IP externa está reservada para documentación y el origen de administración es simulado.
 
-### 2. RBAC — interactive authorization tests
+### 2. RBAC — Pruebas interactivas de autorización
 
-| Test | Expected | Observed |
+| Prueba | Esperado | Observado |
 | --- | --- | --- |
-| Reader lists lab resources | Allow | Pass |
-| Reader changes resource group tags | Deny | Pass |
-| Contributor changes resource group tags | Allow | Pass |
-| Employee accesses lab resources | Deny | Pass |
+| Reader consulta los recursos | Permitir | Correcto |
+| Reader modifica etiquetas | Denegar | Correcto |
+| Contributor modifica etiquetas | Permitir | Correcto |
+| Empleado accede a recursos del laboratorio | Denegar | Correcto |
 
 <table>
+  <tr><th width="50%">Reader — modificación fallida</th><th width="50%">Contributor — modificación correcta</th></tr>
   <tr>
-    <th width="50%">Reader — tag change failed</th>
-    <th width="50%">Contributor — tag change succeeded</th>
-  </tr>
-  <tr>
-    <td align="center"><img src="screenshots/16-rbac-reader-allowed.png" alt="Reader tag assignment failed notification"></td>
-    <td align="center"><img src="screenshots/17-rbac-contributor-allowed.png" alt="Contributor successfully assigned a tag"></td>
+    <td align="center"><img src="screenshots/16-rbac-reader-allowed.png" alt="Error al asignar etiqueta con Reader"></td>
+    <td align="center"><img src="screenshots/17-rbac-contributor-allowed.png" alt="Etiqueta asignada con Contributor"></td>
   </tr>
 </table>
 
-The Reader screenshot shows the failed tag operation (despite its original filename); the detailed authorization error code was not captured. The Reader resource-listing result was observed during the lab. See the [employee access evidence](screenshots/18-rbac-employee-denied.png).
+La captura de Reader muestra la operación fallida, pese al nombre original del archivo; no se capturó el código detallado del error. La consulta de recursos con Reader se comprobó durante el laboratorio. [Ver restricción de acceso del empleado](screenshots/18-rbac-employee-denied.png).
 
-### 3. Governance and cost control
+### 3. Gobernanza y control de costes
 
-A built-in policy restricting public IP associations on network interfaces was assigned to the lab resource group. The assignment is visible in the portal; a live policy-denied deployment has not been tested.
+Se ha asignado al grupo de recursos una directiva integrada que restringe las IP públicas en las interfaces de red. La asignación es visible en el portal; no se ha probado un despliegue denegado por la directiva.
 
 <p align="center">
-  <img src="screenshots/21-azure-policy.png" width="850" alt="Azure Policy assignment prohibiting public IPs on network interfaces">
-  <br><em>Resource-group-scoped Azure Policy assignment.</em>
+  <img src="screenshots/21-azure-policy.png" width="850" alt="Asignación de Azure Policy">
+  <br><em>Directiva de Azure Policy con ámbito de grupo de recursos.</em>
 </p>
 
-A monthly subscription budget of **USD 10** was configured with actual-cost thresholds at 50%, 80% and 100%, plus a 100% forecast threshold. [View budget configuration](screenshots/23-cost-management-budget.png).
+Se ha configurado un presupuesto mensual de **10 USD** a nivel de suscripción, con umbrales de coste real del 50 %, 80 % y 100 %, y de coste previsto del 100 %. [Ver presupuesto](screenshots/23-cost-management-budget.png).
 
-Monitoring and audit coverage includes [VM platform metrics](screenshots/11-azure-monitor-metrics.png), resource-group Activity Log and Entra authentication logs.
+La monitorización incluye [métricas de plataforma de la VM](screenshots/11-azure-monitor-metrics.png), el registro de actividad y los registros de autenticación de Entra.
 
-## Infrastructure as Code
+## Infraestructura como código
 
-The core infrastructure is described in a refactored Bicep template, with example parameters and secure password input.
+La infraestructura principal se describe mediante una plantilla Bicep refactorizada, con parámetros de ejemplo y entrada segura de contraseña.
 
 ```powershell
 az bicep build --file infrastructure/main.bicep
 ```
 
 <p align="center">
-  <img src="screenshots/22-bicep-infrastructure.png" width="600" alt="Azure CLI Bicep build command completed without errors">
-  <br><em>Successful local Bicep compilation.</em>
+  <img src="screenshots/22-bicep-infrastructure.png" width="600" alt="Compilación local de Bicep sin errores">
+  <br><em>Compilación local de Bicep completada correctamente.</em>
 </p>
 
-Compilation does not provision resources. The template covers the core network and VM, not Entra directory objects, RBAC assignments, policies, budgets or all monitoring configuration. A live IaC deployment has not been validated. Read-only inventory scripts are included but have not been tested against the live subscription.
+La compilación no crea recursos. La plantilla incluye la red y la VM, pero no reproduce objetos de Entra, asignaciones RBAC, directivas, presupuestos ni toda la monitorización. No se ha validado un despliegue real mediante IaC. Los scripts de inventario son de solo lectura y no se han probado contra la suscripción real.
 
-## Documentation
+## Documentación
 
-| Guide | Description |
+| Guía | Descripción |
 | --- | --- |
-| [Deployment](docs/deployment.md) | Resource configuration and manual deployment |
-| [Identity management](docs/identity.md) | Entra ID, RBAC, MFA and offboarding |
-| [Security testing](docs/security-testing.md) | NSG rules and manual validation |
-| [Operations & FinOps](docs/operations.md) | Monitoring, governance, budget and cleanup |
-| [Bicep guide](infrastructure/README.md) | Template scope and local compilation |
-| [Evidence gallery](screenshots/) | Azure portal screenshots and test results |
+| [Despliegue](docs/deployment.md) | Configuración y despliegue manual |
+| [Gestión de identidades](docs/identity.md) | Entra ID, RBAC, MFA y baja de empleados |
+| [Pruebas de seguridad](docs/security-testing.md) | Reglas NSG y validación manual |
+| [Operaciones y FinOps](docs/operations.md) | Monitorización, gobernanza, presupuesto y limpieza |
+| [Guía de Bicep](infrastructure/README.md) | Alcance y compilación local |
+| [Galería de evidencias](screenshots/) | Capturas del portal y resultados de pruebas |
+
+Las guías técnicas enlazadas se mantienen en inglés.
 
 ```text
 AzureGuard/
-├── docs/             # Technical documentation
-├── infrastructure/   # Bicep and example parameters
-├── scripts/          # Azure CLI and PowerShell inventory helpers
-├── screenshots/      # Implementation and validation evidence
-└── README.md
+├── docs/             # Documentación técnica
+├── infrastructure/   # Bicep y parámetros de ejemplo
+├── scripts/          # Inventario con Azure CLI y PowerShell
+├── screenshots/      # Evidencias de implementación y validación
+├── README.md         # Versión en castellano
+└── README.en.md      # Versión en inglés
 ```
 
-## Limitations and future work
+## Limitaciones y trabajo futuro
 
-- No public IP, Bastion, NAT Gateway or live RDP session; the management subnet contains no client VM.
-- Private subnets lack explicit internet egress, which can limit updates and guest-management operations.
-- The unused default subnet has no NSG; keep it empty or secure it before use.
-- Policy enforcement through a denied deployment, end-to-end connectivity and live Bicep deployment remain untested.
-- Future extensions: hybrid AD/Entra integration, Intune and automated governance and testing.
+- Sin IP pública, Bastion, NAT Gateway ni sesiones RDP reales; no hay VM cliente en la subred de administración.
+- Las subredes privadas no disponen de salida explícita a Internet, lo que puede limitar actualizaciones y gestión del sistema invitado.
+- La subred predeterminada sin utilizar no tiene NSG; debe mantenerse vacía o protegerse antes de utilizarla.
+- Queda pendiente comprobar la aplicación de la directiva mediante un despliegue denegado, la conectividad de extremo a extremo y el despliegue real con Bicep.
+- Futuras ampliaciones: integración híbrida AD/Entra, Intune, automatización de gobernanza y pruebas.
 
-## Cost and security considerations
+## Consideraciones de costes y seguridad
 
-This is a personal lab, not production infrastructure. Keep the trial spending limit enabled, deallocate the VM when idle and remove unused resources when finished. Budgets send notifications; they do not stop resources. Never commit credentials, raw portal exports, personal email addresses, public IPs or unredacted screenshots.
+Laboratorio personal, no infraestructura de producción. Mantener activo el límite de gasto de la prueba gratuita, desasignar la VM cuando no se utilice y eliminar recursos innecesarios al finalizar. Los presupuestos notifican, pero no detienen recursos. Nunca publicar credenciales, exportaciones originales, correos personales, IP públicas ni capturas sin anonimizar.
 
 ---
 
-<p align="center"><strong>AzureGuard</strong> · Cloud administration, identity security and infrastructure as code</p>
+<p align="center"><strong>AzureGuard</strong> · Administración cloud, seguridad de identidades e infraestructura como código</p>
